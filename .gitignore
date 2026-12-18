@@ -1,0 +1,32 @@
+
+# Frontend dependencies
+frontend/node_modules/
+
+# Python cache
+__pycache__/
+*.py[cod]
+backend/__pycache__/
+
+# Virtual environments
+plantcare_env/
+venv/
+.venv/
+
+# Secret environment variables
+.env
+backend/.env
+
+# Uploaded images
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Build files
+frontend/dist/
+
+# Editor files
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db

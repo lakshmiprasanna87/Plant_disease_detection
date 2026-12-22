@@ -1,6 +1,7 @@
 
 import os
 import json
+import sqlite3
 import urllib.request
 import urllib.error
 
@@ -33,6 +34,40 @@ CORS(app)
 
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 app.config["MAX_CONTENT_LENGTH"] = MAX_FILE_SIZE
+
+
+# ==========================================
+# FEEDBACK DATABASE CONFIGURATION
+# ==========================================
+
+DATABASE_PATH = os.path.join(BASE_DIR, "feedback.db")
+
+
+def init_feedback_database():
+
+    try:
+        with sqlite3.connect(DATABASE_PATH) as connection:
+
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS feedback (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    rating INTEGER NOT NULL,
+                    feedback TEXT,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+
+            connection.commit()
+
+        print("Feedback database initialized successfully.")
+
+    except sqlite3.Error as error:
+
+        print("Feedback database initialization error:", error)
+
+
+# Create database and table when the application starts
+init_feedback_database()
 
 
 # ==========================================
@@ -717,6 +752,89 @@ def upload_image():
                 "Unable to predict disease. "
                 "Please try again."
             )
+
+        }), 500
+
+
+# ==========================================
+# SAVE USER FEEDBACK API
+# ==========================================
+
+@app.route("/api/feedback", methods=["POST"])
+def save_feedback():
+
+    data = request.get_json(silent=True) or {}
+
+    rating = data.get("rating", data.get("feedbackRating"))
+    feedback = data.get("feedback", data.get("feedbackText", ""))
+
+    # Validate rating
+    try:
+
+        rating = int(rating)
+
+        if rating < 1 or rating > 5:
+            raise ValueError
+
+    except (TypeError, ValueError):
+
+        return jsonify({
+
+            "success": False,
+            "error": "Please select a rating between 1 and 5."
+
+        }), 400
+
+    # Validate feedback comments
+    if not isinstance(feedback, str):
+
+        return jsonify({
+
+            "success": False,
+            "error": "Invalid feedback."
+
+        }), 400
+
+    feedback = feedback.strip()
+
+    if len(feedback) > 1000:
+
+        return jsonify({
+
+            "success": False,
+            "error": "Feedback must not exceed 1000 characters."
+
+        }), 400
+
+    # Save feedback into SQLite database
+    try:
+
+        with sqlite3.connect(DATABASE_PATH) as connection:
+
+            connection.execute("""
+
+                INSERT INTO feedback (rating, feedback)
+                VALUES (?, ?)
+
+            """, (rating, feedback))
+
+            connection.commit()
+
+        return jsonify({
+
+            "success": True,
+            "message": "Thank you! Your feedback has been saved."
+
+        }), 201
+
+    except sqlite3.Error as error:
+
+        print("Feedback database error:", error)
+
+        return jsonify({
+
+            "success": False,
+            "error": "Unable to save feedback. Please try again."
 
         }), 500
 

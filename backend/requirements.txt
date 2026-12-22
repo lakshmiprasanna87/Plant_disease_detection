@@ -1,4 +1,6 @@
 Flask
-Flask-Cors
+flask-cors
+numpy
 Pillow
-numpycd "C:\Users\pc\Downloads\Plant_Care_AI\Plant_Care_AI\frontend"
+requests
+tensorflow

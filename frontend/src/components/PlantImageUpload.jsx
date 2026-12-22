@@ -15,6 +15,7 @@ function PlantImageUpload() {
   const [feedbackRating, setFeedbackRating] = useState(0);
   const [feedbackText, setFeedbackText] = useState("");
   const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
+  const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
 
   const fileInput = useRef(null);
 
@@ -97,8 +98,8 @@ function PlantImageUpload() {
     }
   };
 
-  // Submit feedback
-  const submitFeedback = (e) => {
+  // Submit feedback and save it in the backend database
+  const submitFeedback = async (e) => {
     e.preventDefault();
 
     if (feedbackRating === 0) {
@@ -106,11 +107,41 @@ function PlantImageUpload() {
       return;
     }
 
-    setError("");
-    setFeedbackSubmitted(true);
+    if (feedbackSubmitting) return;
 
-    // Frontend confirmation only.
-    // Connect this function to a backend API to save feedback permanently.
+    setError("");
+    setFeedbackSubmitting(true);
+
+    try {
+      const response = await fetch("http://127.0.0.1:5000/api/feedback", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          rating: feedbackRating,
+          feedback: feedbackText
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          result.error || "Unable to submit feedback. Please try again."
+        );
+      }
+
+      setFeedbackSubmitted(true);
+
+    } catch (err) {
+      setError(
+        err.message || "Unable to connect to the feedback server."
+      );
+
+    } finally {
+      setFeedbackSubmitting(false);
+    }
   };
 
   // Display information as text or list
@@ -420,7 +451,7 @@ function PlantImageUpload() {
                   <h3>Thank You for Your Feedback!</h3>
                   <p>
                     We appreciate your time and suggestions.
-                    Your feedback helps us improve our system.
+                    Your feedback has been saved successfully.
                   </p>
                 </div>
               ) : (
@@ -448,6 +479,7 @@ function PlantImageUpload() {
                         onClick={() => setFeedbackRating(star)}
                         aria-label={`${star} star${star > 1 ? "s" : ""}`}
                         aria-pressed={feedbackRating === star}
+                        disabled={feedbackSubmitting}
                       >
                         ★
                       </button>
@@ -482,13 +514,19 @@ function PlantImageUpload() {
                     value={feedbackText}
                     onChange={(e) => setFeedbackText(e.target.value)}
                     rows="4"
+                    maxLength={1000}
+                    disabled={feedbackSubmitting}
                   />
 
                   <button
                     type="submit"
                     className="feedback-submit"
+                    disabled={feedbackSubmitting}
                   >
-                    Submit Feedback <span>→</span>
+                    {feedbackSubmitting
+                      ? "Submitting Feedback..."
+                      : "Submit Feedback"}
+                    {!feedbackSubmitting && <span> →</span>}
                   </button>
 
                 </form>
